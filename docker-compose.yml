@@ -1,0 +1,70 @@
+name: api-clientes
+
+services:
+  postgres:
+    image: postgres:16
+
+    environment:
+      POSTGRES_DB: bd-apiclientes
+      POSTGRES_USER: coti
+      POSTGRES_PASSWORD: coti
+
+    ports:
+      - "5435:5432"
+
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data
+
+    networks:
+      - rede_apiclientes
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coti -d bd-apiclientes"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:9.8
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@coti.com
+      PGADMIN_DEFAULT_PASSWORD: coti
+      PGADMIN_LISTEN_PORT: 80
+
+    ports:
+      - "5052:80"
+
+    volumes:
+      - dados_pgadmin:/var/lib/pgadmin
+
+    networks:
+      - rede_apiclientes
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - /venv/bin/python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:80/misc/ping', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+    restart: unless-stopped
+
+volumes:
+  dados_postgres:
+  dados_pgadmin:
+
+networks:
+  rede_apiclientes:
+    driver: bridge
